@@ -370,8 +370,8 @@ kbd {
 summary.tool-row:hover { background: var(--site-panel); }
 .tool-name { display: flex; align-items: center; gap: 9px; font-weight: 650; }
 .tool-icon { object-fit: contain; flex: none; }
-.tool-icon:is([src$="/alacritty.svg"], [src$="/codex-cli.svg"], [src$="/cursor.svg"], [src$="/iterm2.svg"], [src$="/jetbrains-ides.svg"], [src$="/sublime-text.svg"], [src$="/vscodium.svg"], [src$="/wezterm.svg"], [src$="/zed.svg"], [src$="/delta.svg"], [src$="/bat.svg"], [src$="/tmux.svg"]) { filter: brightness(0) invert(.88); }
-:root[data-theme="kami"] .tool-icon:is([src$="/alacritty.svg"], [src$="/codex-cli.svg"], [src$="/cursor.svg"], [src$="/iterm2.svg"], [src$="/jetbrains-ides.svg"], [src$="/sublime-text.svg"], [src$="/vscodium.svg"], [src$="/wezterm.svg"], [src$="/zed.svg"], [src$="/delta.svg"], [src$="/bat.svg"], [src$="/tmux.svg"]) { filter: brightness(0) invert(.16); }
+.tool-icon:is([src$="/alacritty.svg"], [src$="/codex-cli.svg"], [src$="/cursor.svg"], [src$="/iterm2.svg"], [src$="/jetbrains-ides.svg"], [src$="/sublime-text.svg"], [src$="/vscodium.svg"], [src$="/wezterm.svg"], [src$="/zed.svg"], [src$="/delta.svg"], [src$="/bat.svg"], [src$="/tmux.svg"], [src$="/terminal-app.svg"], [src$="/warp.svg"], [src$="/konsole.svg"], [src$="/ptyxis.svg"], [src$="/gnome-terminal.svg"], [src$="/starship.svg"], [src$="/fish.svg"], [src$="/raycast.svg"]) { filter: brightness(0) invert(.88); }
+:root[data-theme="kami"] .tool-icon:is([src$="/alacritty.svg"], [src$="/codex-cli.svg"], [src$="/cursor.svg"], [src$="/iterm2.svg"], [src$="/jetbrains-ides.svg"], [src$="/sublime-text.svg"], [src$="/vscodium.svg"], [src$="/wezterm.svg"], [src$="/zed.svg"], [src$="/delta.svg"], [src$="/bat.svg"], [src$="/tmux.svg"], [src$="/terminal-app.svg"], [src$="/warp.svg"], [src$="/konsole.svg"], [src$="/ptyxis.svg"], [src$="/gnome-terminal.svg"], [src$="/starship.svg"], [src$="/fish.svg"], [src$="/raycast.svg"]) { filter: brightness(0) invert(.16); }
 .tool-row > :last-child { font-size: .875rem; white-space: nowrap; }
 .install-action { color: var(--site-accent); }
 .install-action::after { content: "+"; display: inline-block; width: 12px; margin-left: 7px; }

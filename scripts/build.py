@@ -9,6 +9,8 @@ Targets:
   zed      themes/karazuri.json for karazuri/zed
   t3code   themes/*.json for karazuri/t3code
   zen      chrome.css, preferences.json and userChrome/*.css for karazuri/zen
+  firefox  themes/*/manifest.json and dist/*.xpi for karazuri/firefox
+  obsidian theme.css and manifest.json for karazuri/obsidian
   extras   terminal and CLI themes for karazuri/extras
   preview  assets/*.svg previews and theme downloads
 
@@ -1467,9 +1469,1046 @@ def build_jetbrains(palette):
     return {"jetbrains/karazuri.jar": package_plugin(resources)}
 
 
+# More terminals and command-line tools ------------------------------------
+
+# Tools that switch between a dark and a light theme get one file per pair:
+# (file stem, dark variant, light variant). The Umi + Kami pair is the default.
+PAIRS = [("karazuri", "umi", "kami"), ("karazuri-yoru", "yoru", "kami"),
+         ("karazuri-umi", "umi", "umi"), ("karazuri-kami", "kami", "kami")]
+
+
+def pair_title(stem):
+    """karazuri-yoru -> karazuri Yoru."""
+    return " ".join(part if i == 0 else part.capitalize() for i, part in enumerate(stem.split("-")))
+
+
+def bare(color):
+    return color[1:]
+
+
+def variant_map(palette):
+    return {name: (c, dark, term) for name, c, dark, term in each_variant(palette)}
+
+
+def build_lazygit(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        def color(role, *attrs):
+            return "[" + ", ".join([f'"{c[role]}"', *attrs]) + "]"
+        files[f"lazygit/karazuri-{name}.yml"] = f'''# {title(name)}. {HEADER}
+gui:
+  theme:
+    activeBorderColor: {color("func", "bold")}
+    inactiveBorderColor: {color("border")}
+    searchingActiveBorderColor: {color("warn", "bold")}
+    optionsTextColor: {color("func")}
+    selectedLineBgColor: {color("visual")}
+    inactiveViewSelectedLineBgColor: {color("bg_p2")}
+    cherryPickedCommitFgColor: {color("type")}
+    cherryPickedCommitBgColor: {color("bg3")}
+    markedBaseCommitFgColor: {color("func")}
+    markedBaseCommitBgColor: {color("bg3")}
+    unstagedChangesColor: {color("git_delete")}
+    defaultFgColor: {color("fg")}
+    authorColors:
+      "*": "{c['keyword']}"
+'''
+    return files
+
+
+BTOP_KEYS = [
+    ("main_bg", "bg"), ("main_fg", "fg"), ("title", "fg"), ("hi_fg", "func"),
+    ("selected_bg", "visual"), ("selected_fg", "fg"), ("inactive_fg", "nontext"),
+    ("graph_text", "fg_dim"), ("meter_bg", "bg3"), ("proc_misc", "type"),
+    ("cpu_box", "func"), ("mem_box", "string"), ("net_box", "keyword"), ("proc_box", "type"),
+    ("div_line", "border"),
+    ("temp_start", "type"), ("temp_mid", "warn"), ("temp_end", "error"),
+    ("cpu_start", "type"), ("cpu_mid", "func"), ("cpu_end", "keyword"),
+    ("free_start", "type"), ("free_mid", "hint"), ("free_end", "string"),
+    ("cached_start", "info"), ("cached_mid", "func"), ("cached_end", "keyword"),
+    ("available_start", "field"), ("available_mid", "operator"), ("available_end", "constant"),
+    ("used_start", "warn"), ("used_mid", "constant"), ("used_end", "error"),
+    ("download_start", "info"), ("download_mid", "func"), ("download_end", "keyword"),
+    ("upload_start", "hint"), ("upload_mid", "string"), ("upload_end", "git_add"),
+    ("process_start", "type"), ("process_mid", "func"), ("process_end", "keyword"),
+]
+
+
+def build_btop(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        lines = [f"# {title(name)}. {HEADER}", ""]
+        lines += [f'theme[{key}]="{c[role]}"' for key, role in BTOP_KEYS]
+        files[f"btop/karazuri-{name}.theme"] = "\n".join(lines) + "\n"
+    return files
+
+
+STARSHIP_ANSI = {"black": "black", "red": "red", "green": "green", "yellow": "yellow",
+                 "blue": "blue", "purple": "magenta", "cyan": "cyan", "white": "white"}
+
+
+def build_starship(palette):
+    sections = [f"# {HEADER}",
+                "# Add these tables to starship.toml and select one with",
+                '# palette = "karazuri_umi" (or karazuri_yoru, karazuri_kami).',
+                "# The standard color names map to the karazuri terminal colors, so",
+                "# modules keep their default styles. Each palette role is also available by name.", ""]
+    for name, c, dark, term in each_variant(palette):
+        lines = [f"[palettes.karazuri_{name}]"]
+        for starship_name, ansi_name in STARSHIP_ANSI.items():
+            lines.append(f'{starship_name} = "{term[ansi_name]}"')
+            lines.append(f'bright-{starship_name} = "{term["bright_" + ansi_name]}"')
+        lines += [f'{role} = "{color}"' for role, color in c.items()]
+        sections.append("\n".join(lines) + "\n")
+    return {"starship/karazuri.toml": "\n".join(sections)}
+
+
+FISH_COLORS = [
+    ("fish_color_normal", "fg", ""), ("fish_color_command", "func", ""),
+    ("fish_color_keyword", "keyword", ""), ("fish_color_quote", "string", ""),
+    ("fish_color_redirection", "operator", ""), ("fish_color_end", "special", ""),
+    ("fish_color_error", "error", ""), ("fish_color_param", "param", ""),
+    ("fish_color_option", "field", ""), ("fish_color_comment", "comment", " --italics"),
+    ("fish_color_operator", "operator", ""), ("fish_color_escape", "special", ""),
+    ("fish_color_autosuggestion", "ui_special", ""), ("fish_color_cancel", "error", ""),
+    ("fish_color_cwd", "func", ""), ("fish_color_cwd_root", "builtin", ""),
+    ("fish_color_user", "type", ""), ("fish_color_host", "keyword", ""),
+    ("fish_color_host_remote", "constant", ""), ("fish_color_status", "error", ""),
+    ("fish_pager_color_progress", "comment", ""), ("fish_pager_color_prefix", "field", " --bold"),
+    ("fish_pager_color_completion", "fg", ""), ("fish_pager_color_description", "comment", ""),
+]
+
+
+def fish_section(c):
+    lines = [f"# preferred_background: {bare(c['bg'])}"]
+    lines += [f"{key} {bare(c[role])}{extra}" for key, role, extra in FISH_COLORS]
+    lines += [
+        "fish_color_valid_path --underline",
+        "fish_color_history_current --bold",
+        f"fish_color_selection --background={bare(c['visual'])}",
+        f"fish_color_search_match --background={bare(c['search'])}",
+        f"fish_pager_color_selected_background --background={bare(c['visual'])}",
+    ]
+    return "\n".join(lines)
+
+
+def build_fish(palette):
+    variants = variant_map(palette)
+    files = {}
+    for stem, dark, light in PAIRS:
+        files[f"fish/{stem}.theme"] = (
+            f"# name: '{stem}'\n# url: 'https://github.com/karazuri/extras'\n# {HEADER}\n\n"
+            f"[light]\n{fish_section(variants[light][0])}\n\n[dark]\n{fish_section(variants[dark][0])}\n"
+        )
+    return files
+
+
+def toml_style(c, **style):
+    parts = []
+    for key, value in style.items():
+        if isinstance(value, bool):
+            parts.append(f"{key} = {'true' if value else 'false'}")
+        else:
+            parts.append(f'{key} = "{c.get(value, value)}"')
+    return "{ " + ", ".join(parts) + " }" if parts else "{}"
+
+
+def build_yazi(palette):
+    files = {}
+    tmthemes = build_tmtheme(palette)
+    for name, c, dark, term in each_variant(palette):
+        on = on_accent(c, dark)
+        s = lambda **style: toml_style({**c, "on": on}, **style)  # noqa: E731
+        files[f"yazi/karazuri-{name}.yazi/flavor.toml"] = f'''# {title(name)}. {HEADER}
+
+[mgr]
+cwd = {s(fg="type")}
+find_keyword = {s(fg="warn", bold=True, italic=True, underline=True)}
+find_position = {s(fg="keyword", bg="reset", bold=True, italic=True)}
+symlink_target = {s(fg="special", italic=True)}
+marker_copied = {s(fg="git_add", bg="git_add")}
+marker_cut = {s(fg="git_delete", bg="git_delete")}
+marker_marked = {s(fg="type", bg="type")}
+marker_selected = {s(fg="field", bg="field")}
+count_copied = {s(fg="on", bg="git_add")}
+count_cut = {s(fg="on", bg="git_delete")}
+count_selected = {s(fg="on", bg="field")}
+border_symbol = "│"
+border_style = {s(fg="border")}
+
+[tabs]
+active = {s(fg="on", bg="func", bold=True)}
+inactive = {s(fg="func", bg="bg3")}
+
+[mode]
+normal_main = {s(fg="on", bg="func", bold=True)}
+normal_alt = {s(fg="func", bg="bg3")}
+select_main = {s(fg="on", bg="keyword", bold=True)}
+select_alt = {s(fg="keyword", bg="bg3")}
+unset_main = {s(fg="on", bg="builtin", bold=True)}
+unset_alt = {s(fg="builtin", bg="bg3")}
+
+[indicator]
+parent = {s(fg="fg", bg="bg3")}
+current = {s(fg="fg", bg="visual")}
+preview = {s(underline=True)}
+
+[status]
+overall = {s(fg="fg_dim", bg="bg0")}
+perm_sep = {s(fg="nontext")}
+perm_type = {s(fg="func")}
+perm_read = {s(fg="field")}
+perm_write = {s(fg="builtin")}
+perm_exec = {s(fg="string")}
+progress_label = {s(fg="fg", bold=True)}
+progress_normal = {s(fg="func", bg="bg3")}
+progress_error = {s(fg="error", bg="bg3")}
+
+[which]
+border = {s(fg="func")}
+mask = {s(bg="bg0")}
+cand = {s(fg="type")}
+rest = {s(fg="comment")}
+desc = {s(fg="keyword")}
+separator_style = {s(fg="nontext")}
+
+[confirm]
+border = {s(fg="func")}
+title = {s(fg="func")}
+btn_yes = {s(reversed=True)}
+
+[spot]
+border = {s(fg="func")}
+title = {s(fg="func")}
+tbl_col = {s(fg="type")}
+tbl_cell = {s(fg="field", reversed=True)}
+
+[notify]
+title_info = {s(fg="info")}
+title_warn = {s(fg="warn")}
+title_error = {s(fg="error")}
+
+[pick]
+border = {s(fg="func")}
+active = {s(fg="keyword", bold=True)}
+
+[input]
+border = {s(fg="func")}
+hint = {s(fg="comment", italic=True)}
+selected = {s(bg="visual")}
+
+[cmp]
+border = {s(fg="func")}
+active = {s(bg="visual")}
+
+[tasks]
+border = {s(fg="func")}
+hovered = {s(fg="keyword", bold=True)}
+
+[help]
+border = {s(fg="func")}
+chord = {s(fg="type")}
+hovered = {s(bg="visual", bold=True)}
+
+[filetype]
+rules = [
+	{{ mime = "**/image/*", fg = "{c['field']}" }},
+	{{ mime = "**/{{audio,video}}/*", fg = "{c['keyword']}" }},
+	{{ mime = "**/application/{{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}}", fg = "{c['builtin']}" }},
+	{{ mime = "**/application/{{pdf,doc,rtf}}", fg = "{c['type']}" }},
+	{{ mime = "vfs/{{absent,stale}}", fg = "{c['nontext']}" }},
+	{{ url = "*", is = "orphan", bg = "{c['diff_delete']}" }},
+	{{ url = "*", is = "exec", fg = "{c['string']}" }},
+	{{ url = "*", is = "dummy", bg = "{c['diff_delete']}" }},
+	{{ url = "*/", is = "dummy", bg = "{c['diff_delete']}" }},
+	{{ url = "*/", fg = "{c['func']}" }},
+]
+'''
+        files[f"yazi/karazuri-{name}.yazi/tmtheme.xml"] = tmthemes[f"tmtheme/karazuri-{name}.tmTheme"]
+    return files
+
+
+def kdl_rgb(color):
+    return " ".join(str(x) for x in rgb(color))
+
+
+def build_zellij(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        on = on_accent(c, dark)
+        emphasis = ["constant", "func", "string", "keyword"]
+
+        def r(role):
+            return kdl_rgb(on if role == "on" else c[role])
+
+        def component(key, base, background, em=emphasis):
+            lines = [f"        {key} {{", f"            base {r(base)}",
+                     f"            background {'0' if background is None else r(background)}"]
+            lines += [f"            emphasis_{i} {r(role)}" for i, role in enumerate(em)]
+            return "\n".join(lines + ["        }"])
+
+        ribbon_em = ["on", "on", "on", "on"]
+        blocks = [
+            component("text_unselected", "fg", "bg0"),
+            component("text_selected", "fg", "visual"),
+            component("ribbon_selected", "on", "func", ribbon_em),
+            component("ribbon_unselected", "fg", "bg3", ["builtin", "fg_dim", "func", "keyword"]),
+            component("ribbon_hover", "fg", "bg_p2", ["builtin", "fg_dim", "func", "keyword"]),
+            component("table_title", "func", "bg0"),
+            component("table_cell_selected", "fg", "visual"),
+            component("table_cell_unselected", "fg", "bg0"),
+            component("list_selected", "fg", "visual"),
+            component("list_unselected", "fg", "bg0"),
+            component("frame_selected", "func", None, ["constant", "type", "keyword", "keyword"]),
+            component("frame_highlight", "warn", None, ["warn", "warn", "warn", "warn"]),
+            component("exit_code_success", "git_add", None, ["type", "bg0", "keyword", "func"]),
+            component("exit_code_error", "error", None, ["warn", "constant", "keyword", "type"]),
+        ]
+        players = ["keyword", "func", "string", "warn", "type", "field", "builtin", "operator", "number", "special"]
+        blocks.append("        multiplayer_user_colors {\n" + "\n".join(
+            f"            player_{i + 1} {kdl_rgb(c[role])}" for i, role in enumerate(players)) + "\n        }")
+        files[f"zellij/karazuri-{name}.kdl"] = (
+            f"// {title(name)}. {HEADER}\nthemes {{\n    karazuri-{name} {{\n"
+            + "\n".join(blocks) + "\n    }\n}\n")
+    return files
+
+
+def build_vivid(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        colors = "\n".join(f'  {role}: "{bare(color)}"' for role, color in c.items())
+        files[f"vivid/karazuri-{name}.yml"] = f'''# {title(name)}. {HEADER}
+# Generate LS_COLORS with: export LS_COLORS="$(vivid generate path/to/karazuri-{name}.yml)"
+
+colors:
+{colors}
+
+core:
+  normal_text: {{}}
+  regular_file: {{}}
+  reset_to_normal: {{}}
+  directory:
+    foreground: func
+    font-style: bold
+  symlink:
+    foreground: special
+  multi_hard_link: {{}}
+  fifo:
+    foreground: bg0
+    background: field
+  socket:
+    foreground: bg0
+    background: keyword
+  door:
+    foreground: bg0
+    background: keyword
+  block_device:
+    foreground: constant
+    background: bg3
+  character_device:
+    foreground: field
+    background: bg3
+  broken_symlink:
+    foreground: error
+    background: diff_delete
+  missing_symlink_target:
+    foreground: error
+    background: diff_delete
+  setuid:
+    foreground: bg0
+    background: builtin
+  setgid:
+    foreground: bg0
+    background: warn
+  file_with_capability:
+    foreground: bg0
+    background: builtin
+  sticky_other_writable:
+    foreground: bg0
+    background: string
+  other_writable:
+    foreground: func
+    background: bg3
+  sticky:
+    foreground: bg0
+    background: func
+  executable_file:
+    foreground: string
+    font-style: bold
+
+text:
+  special:
+    foreground: bg0
+    background: field
+  todo:
+    foreground: warn
+    font-style: bold
+  licenses:
+    foreground: comment
+  configuration:
+    foreground: field
+  other:
+    foreground: fg_dim
+
+markup:
+  foreground: operator
+
+programming:
+  source:
+    foreground: type
+  tooling:
+    foreground: param
+    continuous-integration:
+      foreground: string
+
+media:
+  foreground: keyword
+
+office:
+  foreground: constant
+
+archives:
+  foreground: builtin
+  font-style: underline
+
+executable:
+  foreground: string
+  font-style: bold
+
+unimportant:
+  foreground: nontext
+'''
+    return files
+
+
+def build_k9s(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        on = on_accent(c, dark)
+        q = lambda role: f'"{on if role == "on" else ("default" if role == "default" else c[role])}"'  # noqa: E731
+        files[f"k9s/karazuri-{name}.yaml"] = f'''# {title(name)}. {HEADER}
+k9s:
+  body:
+    fgColor: {q("fg")}
+    bgColor: {q("default")}
+    logoColor: {q("keyword")}
+  prompt:
+    fgColor: {q("fg")}
+    bgColor: {q("bg0")}
+    suggestColor: {q("comment")}
+  info:
+    fgColor: {q("func")}
+    sectionColor: {q("fg")}
+  help:
+    fgColor: {q("fg")}
+    bgColor: {q("default")}
+    keyColor: {q("func")}
+    numKeyColor: {q("number")}
+    sectionColor: {q("keyword")}
+  dialog:
+    fgColor: {q("fg")}
+    bgColor: {q("default")}
+    buttonFgColor: {q("fg")}
+    buttonBgColor: {q("bg3")}
+    buttonFocusFgColor: {q("on")}
+    buttonFocusBgColor: {q("func")}
+    labelFgColor: {q("field")}
+    fieldFgColor: {q("fg")}
+  frame:
+    border:
+      fgColor: {q("border")}
+      focusColor: {q("func")}
+    menu:
+      fgColor: {q("fg_dim")}
+      keyColor: {q("func")}
+      numKeyColor: {q("number")}
+    crumbs:
+      fgColor: {q("on")}
+      bgColor: {q("func")}
+      activeColor: {q("keyword")}
+    status:
+      newColor: {q("func")}
+      modifyColor: {q("type")}
+      addColor: {q("git_add")}
+      pendingColor: {q("warn")}
+      errorColor: {q("error")}
+      highlightColor: {q("field")}
+      killColor: {q("keyword")}
+      completedColor: {q("comment")}
+    title:
+      fgColor: {q("fg")}
+      bgColor: {q("default")}
+      highlightColor: {q("field")}
+      counterColor: {q("func")}
+      filterColor: {q("keyword")}
+  views:
+    charts:
+      bgColor: {q("default")}
+      chartBgColor: {q("default")}
+      dialBgColor: {q("default")}
+      defaultDialColors: [{q("func")}, {q("error")}]
+      defaultChartColors: [{q("func")}, {q("error")}]
+    table:
+      fgColor: {q("fg")}
+      bgColor: {q("default")}
+      cursorFgColor: {q("fg")}
+      cursorBgColor: {q("visual")}
+      markColor: {q("field")}
+      header:
+        fgColor: {q("field")}
+        bgColor: {q("default")}
+        sorterColor: {q("type")}
+    xray:
+      fgColor: {q("fg")}
+      bgColor: {q("default")}
+      cursorColor: {q("visual")}
+      cursorTextColor: {q("fg")}
+      graphicColor: {q("func")}
+      showIcons: false
+    yaml:
+      keyColor: {q("field")}
+      colonColor: {q("punct")}
+      valueColor: {q("fg")}
+    logs:
+      fgColor: {q("fg")}
+      bgColor: {q("default")}
+      indicator:
+        fgColor: {q("func")}
+        bgColor: {q("default")}
+        toggleOnColor: {q("git_add")}
+        toggleOffColor: {q("comment")}
+'''
+    return files
+
+
+def ns_color(color):
+    """A color as Terminal.app stores it: an NSKeyedArchiver archive of an sRGB NSColor."""
+    import plistlib
+    r, g, b = (x / 255 for x in rgb(color))
+    components = f"{r:.6f} {g:.6f} {b:.6f}"
+    archive = {
+        "$archiver": "NSKeyedArchiver", "$version": 100000, "$top": {"root": plistlib.UID(1)},
+        "$objects": [
+            "$null",
+            {"$class": plistlib.UID(4), "NSColorSpace": 1, "NSComponents": f"{components} 1".encode(),
+             "NSRGB": f"{components}\0".encode(), "NSCustomColorSpace": plistlib.UID(2)},
+            {"$class": plistlib.UID(3), "NSID": 7},
+            {"$classname": "NSColorSpace", "$classes": ["NSColorSpace", "NSObject"]},
+            {"$classname": "NSColor", "$classes": ["NSColor", "NSObject"]},
+        ],
+    }
+    return plistlib.dumps(archive, fmt=plistlib.FMT_BINARY)
+
+
+TERMINAL_APP_ANSI = ["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"]
+
+
+def build_terminal_app(palette):
+    import plistlib
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        values = list(term.values())
+        profile = {
+            "name": title(name), "type": "Window Settings", "ProfileCurrentVersion": 2.07,
+            "BackgroundColor": ns_color(c["bg"]), "TextColor": ns_color(c["fg"]),
+            "TextBoldColor": ns_color(c["fg"]), "CursorColor": ns_color(c["fg"]),
+            "SelectionColor": ns_color(c["visual"]), "UseBrightBold": False,
+        }
+        for i, ansi_name in enumerate(TERMINAL_APP_ANSI):
+            profile[f"ANSI{ansi_name}Color"] = ns_color(values[i])
+            profile[f"ANSIBright{ansi_name}Color"] = ns_color(values[i + 8])
+        files[f"terminal-app/karazuri-{name}.terminal"] = plistlib.dumps(profile, sort_keys=True).decode()
+    return files
+
+
+def build_foot(palette):
+    variants = variant_map(palette)
+
+    def section(header, c, dark, term):
+        values = [bare(v) for v in term.values()]
+        on = bare(on_accent(c, dark))
+        lines = [f"[{header}]", f"background={bare(c['bg'])}", f"foreground={bare(c['fg'])}",
+                 f"cursor={bare(c['bg'])} {bare(c['fg'])}"]
+        lines += [f"regular{i}={v}" for i, v in enumerate(values[:8])]
+        lines += [f"bright{i}={v}" for i, v in enumerate(values[8:])]
+        lines += [f"selection-foreground={bare(c['fg'])}", f"selection-background={bare(c['visual'])}",
+                  f"search-box-no-match={on} {bare(c['error'])}",
+                  f"search-box-match={bare(c['fg'])} {bare(c['search'])}",
+                  f"jump-labels={on} {bare(c['warn'])}", f"urls={bare(c['special'])}"]
+        if not dark:
+            lines.append("dim-blend-towards=white")
+        return "\n".join(lines)
+
+    files = {}
+    for stem, dark, light in PAIRS:
+        files[f"foot/{stem}.ini"] = (f"# {HEADER}\n# Dark: {title(dark)}. Light: {title(light)}.\n\n"
+                                     f"{section('colors-dark', *variants[dark])}\n\n"
+                                     f"{section('colors-light', *variants[light])}\n")
+    return files
+
+
+def build_rio(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        lines = [f"# {title(name)}. {HEADER}", "", "[colors]",
+                 f"background = '{c['bg']}'", f"foreground = '{c['fg']}'",
+                 f"cursor = '{c['fg']}'", f"vi-cursor = '{c['func']}'",
+                 f"tabs = '{c['bg0']}'", f"tabs-active = '{c['func']}'",
+                 f"split = '{c['border']}'", f"split-active = '{c['func']}'",
+                 f"hint-foreground = '{on_accent(c, dark)}'", f"hint-background = '{c['warn']}'",
+                 f"selection-background = '{c['visual']}'", f"selection-foreground = '{c['fg']}'",
+                 f"search-match-background = '{c['search']}'", f"search-match-foreground = '{c['fg']}'",
+                 f"search-focused-match-background = '{c['warn']}'",
+                 f"search-focused-match-foreground = '{on_accent(c, dark)}'",
+                 f"dim-foreground = '{c['fg_dim']}'", f"light-foreground = '{c['fg']}'"]
+        for key, color in term.items():
+            lines.append(f"{key.replace('bright_', 'light-')} = '{color}'")
+        files[f"rio/karazuri-{name}.toml"] = "\n".join(lines) + "\n"
+    return files
+
+
+def build_warp(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        def block(prefix):
+            return "\n".join(f'    {n}: "{term[prefix + n]}"' for n in
+                             ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"])
+        files[f"warp/karazuri_{name}.yaml"] = f'''# {HEADER}
+name: {title(name)}
+accent: "{c['func']}"
+cursor: "{c['fg']}"
+background: "{c['bg']}"
+foreground: "{c['fg']}"
+details: {"darker" if dark else "lighter"}
+terminal_colors:
+  normal:
+{block("")}
+  bright:
+{block("bright_")}
+'''
+    return files
+
+
+KONSOLE_ANSI = ["Color0", "Color1", "Color2", "Color3", "Color4", "Color5", "Color6", "Color7"]
+
+
+def build_konsole(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        values = list(term.values())
+        dim = lambda color: mix(color, c["bg"], 0.35)  # noqa: E731
+        trip = lambda color: ",".join(str(x) for x in rgb(color))  # noqa: E731
+        sections = [
+            ("Background", c["bg"]), ("BackgroundIntense", c["bg_p1"]), ("BackgroundFaint", c["bg"]),
+            ("Foreground", c["fg"]), ("ForegroundIntense", c["fg"]), ("ForegroundFaint", c["fg_dim"]),
+        ]
+        for i, key in enumerate(KONSOLE_ANSI):
+            sections += [(key, values[i]), (f"{key}Intense", values[i + 8]), (f"{key}Faint", dim(values[i]))]
+        body = "\n\n".join(f"[{key}]\nColor={trip(color)}" for key, color in sections)
+        files[f"konsole/karazuri-{name}.colorscheme"] = (
+            f"# {HEADER}\n\n{body}\n\n[General]\nBlur=false\nColorRandomization=false\n"
+            f"Description={title(name)}\nOpacity=1\nWallpaper=\n")
+    return files
+
+
+def ptyxis_section(header, c, term):
+    lines = [f"[{header}]", f"Foreground={c['fg']}", f"Background={c['bg']}",
+             f"Cursor={c['fg']}"]
+    lines += [f"Color{i}={color}" for i, color in enumerate(term.values())]
+    return "\n".join(lines)
+
+
+def build_ptyxis(palette):
+    variants = variant_map(palette)
+    files = {}
+    for stem, dark, light in PAIRS:
+        files[f"ptyxis/{stem}.palette"] = (
+            f"# {HEADER}\n[Palette]\nName={pair_title(stem)}\n\n"
+            f"{ptyxis_section('Light', variants[light][0], variants[light][2])}\n\n"
+            f"{ptyxis_section('Dark', variants[dark][0], variants[dark][2])}\n")
+    return files
+
+
+def build_gnome_terminal(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        colors = ", ".join(f"'{v}'" for v in term.values())
+        files[f"gnome-terminal/karazuri-{name}.sh"] = f'''#!/usr/bin/env sh
+# {title(name)} for GNOME Terminal. {HEADER}
+# Adds a "{title(name)}" profile. Run it once, then pick the profile in Preferences.
+set -eu
+
+name="{title(name)}"
+base=/org/gnome/terminal/legacy/profiles:
+id=$(dconf list "$base/" | grep '^:' | tr -d ':/' | while read -r p; do
+  [ "$(dconf read "$base/:$p/visible-name")" = "'$name'" ] && echo "$p"; done | head -n 1)
+if [ -z "$id" ]; then
+  id=$(uuidgen | tr '[:upper:]' '[:lower:]')
+  list=$(dconf read "$base/list")
+  case "$list" in
+    ""|"@as []"|"[]") list="['$id']" ;;
+    *) list="${{list%]}}, '$id']" ;;
+  esac
+  dconf write "$base/list" "$list"
+fi
+profile="$base/:$id"
+dconf write "$profile/visible-name" "'$name'"
+dconf write "$profile/use-theme-colors" "false"
+dconf write "$profile/background-color" "'{c['bg']}'"
+dconf write "$profile/foreground-color" "'{c['fg']}'"
+dconf write "$profile/bold-color-same-as-fg" "true"
+dconf write "$profile/cursor-colors-set" "true"
+dconf write "$profile/cursor-background-color" "'{c['fg']}'"
+dconf write "$profile/cursor-foreground-color" "'{c['bg']}'"
+dconf write "$profile/highlight-colors-set" "true"
+dconf write "$profile/highlight-background-color" "'{c['visual']}'"
+dconf write "$profile/highlight-foreground-color" "'{c['fg']}'"
+dconf write "$profile/palette" "[{colors}]"
+echo "Added the $name profile."
+'''
+    return files
+
+
+def build_raycast(palette):
+    from urllib.parse import quote
+    files, links = {}, []
+    for name, c, dark, term in each_variant(palette):
+        theme = {
+            "author": AUTHOR, "authorUsername": AUTHOR, "version": "1", "name": title(name),
+            "appearance": "dark" if dark else "light",
+            "colors": {
+                "background": c["bg"], "backgroundSecondary": c["bg_p1"], "text": c["fg"],
+                "selection": c["visual"], "loader": c["func"], "red": c["error"], "orange": c["constant"],
+                "yellow": c["field"], "green": c["string"], "blue": c["func"], "purple": c["keyword"],
+                "magenta": c["number"],
+            },
+        }
+        files[f"raycast/karazuri-{name}.json"] = json_text(theme)
+        params = "&".join(f"{k}={quote(v)}" for k, v in theme.items() if k != "colors")
+        colors = quote(",".join(theme["colors"].values()), safe="")
+        links.append(f"open 'raycast://theme?{params}&colors={colors}'")
+    files["raycast/install.sh"] = (
+        f"#!/usr/bin/env sh\n# {HEADER}\n# Opens the karazuri themes in Raycast. Raycast asks before adding each one.\n"
+        + "\n".join(links) + "\n")
+    return files
+
+# Linux desktop and apps ---------------------------------------------------
+
+def build_hyprland(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        variables = "\n".join(f"$karazuri_{role} = rgb({bare(color)})" for role, color in c.items())
+        files[f"hyprland/karazuri-{name}.conf"] = f'''# {title(name)}. {HEADER}
+# Load it with: source = ~/.config/hypr/karazuri-{name}.conf
+
+{variables}
+
+general {{
+    col.active_border = $karazuri_func $karazuri_keyword 45deg
+    col.inactive_border = $karazuri_border
+}}
+
+group {{
+    col.border_active = $karazuri_func
+    col.border_inactive = $karazuri_border
+    col.border_locked_active = $karazuri_warn
+    col.border_locked_inactive = $karazuri_border
+
+    groupbar {{
+        col.active = $karazuri_func
+        col.inactive = $karazuri_bg3
+        text_color = $karazuri_fg
+    }}
+}}
+
+misc {{
+    background_color = $karazuri_bg0
+}}
+'''
+    return files
+
+
+def build_waybar(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        colors = "\n".join(f"@define-color {role} {color};" for role, color in c.items())
+        files[f"waybar/karazuri-{name}.css"] = f'''/* {title(name)}. {HEADER}
+ * Import it at the top of style.css with: @import "karazuri-{name}.css";
+ * Then use the colors by role, such as @bg, @fg and @func. */
+
+{colors}
+@define-color accent {c['func']};
+'''
+    return files
+
+
+def build_rofi(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        colors = "\n".join(f"    {role.replace('_', '-')}: {color};" for role, color in c.items())
+        files[f"rofi/karazuri-{name}.rasi"] = f'''/* {title(name)}. {HEADER} */
+
+* {{
+{colors}
+    background-color: transparent;
+    text-color: @fg;
+}}
+
+window {{
+    background-color: @bg0;
+    border: 2px;
+    border-color: @border;
+    border-radius: 8px;
+    padding: 12px;
+    width: 40%;
+}}
+
+mainbox {{
+    spacing: 8px;
+}}
+
+inputbar {{
+    background-color: @bg-p1;
+    border-radius: 6px;
+    padding: 8px;
+    spacing: 8px;
+    children: [ prompt, entry ];
+}}
+
+prompt {{
+    text-color: @func;
+}}
+
+entry {{
+    placeholder: "Search";
+    placeholder-color: @comment;
+}}
+
+listview {{
+    lines: 8;
+    spacing: 2px;
+    scrollbar: false;
+}}
+
+element {{
+    padding: 6px 8px;
+    border-radius: 6px;
+}}
+
+element normal.normal, element alternate.normal {{
+    text-color: @fg;
+}}
+
+element normal.urgent, element alternate.urgent {{
+    text-color: @error;
+}}
+
+element normal.active, element alternate.active {{
+    text-color: @func;
+}}
+
+element selected.normal {{
+    background-color: @visual;
+    text-color: @fg;
+}}
+
+element selected.urgent {{
+    background-color: @diff-delete;
+    text-color: @error;
+}}
+
+element selected.active {{
+    background-color: @visual;
+    text-color: @func;
+}}
+
+element-icon, element-text {{
+    background-color: inherit;
+    text-color: inherit;
+}}
+
+message {{
+    background-color: @bg-p1;
+    border-radius: 6px;
+    padding: 8px;
+}}
+
+textbox {{
+    text-color: @fg-dim;
+}}
+'''
+    return files
+
+
+def build_wofi(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        files[f"wofi/karazuri-{name}.css"] = f'''/* {title(name)}. {HEADER} */
+
+window {{
+    margin: 0;
+    border: 2px solid {c['border']};
+    border-radius: 8px;
+    background-color: {c['bg0']};
+}}
+
+#outer-box, #inner-box, #scroll {{
+    margin: 4px;
+    background-color: {c['bg0']};
+}}
+
+#input {{
+    margin: 6px;
+    padding: 6px;
+    border: none;
+    border-radius: 6px;
+    color: {c['fg']};
+    background-color: {c['bg_p1']};
+}}
+
+#input:focus {{
+    box-shadow: inset 0 0 0 1px {c['func']};
+}}
+
+#entry {{
+    padding: 6px;
+    border-radius: 6px;
+}}
+
+#entry:selected {{
+    background-color: {c['visual']};
+}}
+
+#text {{
+    color: {c['fg']};
+}}
+
+#text:selected {{
+    color: {c['fg']};
+}}
+'''
+    return files
+
+
+SPICETIFY_KEYS = [
+    ("text", "fg"), ("subtext", "fg_dim"), ("main", "bg"), ("main-elevated", "bg_p1"),
+    ("highlight", "bg_p2"), ("highlight-elevated", "bg3"), ("sidebar", "bg0"), ("player", "bg0"),
+    ("card", "bg_p1"), ("shadow", "bg0"), ("selected-row", "comment"), ("button", "func"),
+    ("button-active", "func"), ("button-secondary", "comment"), ("button-disabled", "nontext"),
+    ("tab-active", "bg3"), ("notification", "visual"), ("notification-error", "diff_delete"),
+    ("misc", "border"),
+]
+
+
+def build_spicetify(palette):
+    sections = [f"; {HEADER}"]
+    for name, c, dark, term in each_variant(palette):
+        width = max(len(key) for key, _ in SPICETIFY_KEYS)
+        lines = [f"[{name.capitalize()}]"]
+        lines += [f"{key:<{width}} = {bare(c[role])}" for key, role in SPICETIFY_KEYS]
+        sections.append("\n".join(lines))
+    return {
+        "spicetify/karazuri/color.ini": "\n\n".join(sections) + "\n",
+        "spicetify/karazuri/user.css": f"/* {HEADER}\n * karazuri sets Spotify's colors in color.ini. Add your own CSS here. */\n",
+    }
+
+
+def discord_vars(c, dark):
+    on = on_accent(c, dark)
+    pairs = {
+        # Surfaces, from the server list (darkest) to the chat (lightest in dark mode).
+        "--background-primary": c["bg"], "--background-secondary": c["bg_m2"],
+        "--background-secondary-alt": c["bg0"], "--background-tertiary": c["bg0"],
+        "--background-floating": c["bg0"], "--background-nested-floating": c["bg_p1"],
+        "--background-accent": c["bg3"], "--background-mobile-primary": c["bg"],
+        "--background-mobile-secondary": c["bg_m2"],
+        "--background-base-lowest": c["bg0"], "--background-base-lower": c["bg_m2"],
+        "--background-base-low": c["bg_m1"], "--background-surface-high": c["bg_p1"],
+        "--background-surface-higher": c["bg_p2"], "--background-surface-highest": c["bg3"],
+        "--chat-background-default": c["bg"], "--bg-base-primary": c["bg"],
+        "--bg-base-secondary": c["bg_m2"], "--bg-base-tertiary": c["bg0"],
+        "--bg-surface-overlay": c["bg0"], "--bg-surface-raised": c["bg_p1"],
+        "--modal-background": c["bg_m2"], "--modal-footer-background": c["bg0"],
+        "--channeltextarea-background": c["bg_p1"], "--input-background": c["bg0"],
+        "--background-modifier-hover": alpha(c["fg"], 0.06),
+        "--background-modifier-active": alpha(c["fg"], 0.10),
+        "--background-modifier-selected": alpha(c["visual"], 0.9),
+        "--background-modifier-accent": alpha(c["border"], 0.5),
+        "--background-message-hover": alpha(c["bg_p2"], 0.6),
+        "--background-mentioned": alpha(c["warn"], 0.10),
+        "--background-mentioned-hover": alpha(c["warn"], 0.16),
+        "--scrollbar-thin-thumb": c["border"], "--scrollbar-auto-thumb": c["border"],
+        "--scrollbar-auto-track": c["bg_m2"],
+        # Text and icons.
+        "--text-normal": c["fg"], "--text-default": c["fg"], "--text-strong": c["fg"],
+        "--text-primary": c["fg"], "--text-secondary": c["fg_dim"], "--text-tertiary": c["comment"],
+        "--text-muted": c["comment"], "--text-subtle": c["comment"], "--text-link": c["func"],
+        "--text-brand": c["func"], "--text-positive": c["git_add"], "--text-warning": c["warn"],
+        "--text-danger": c["error"], "--text-feedback-critical": c["error"],
+        "--header-primary": c["fg"], "--header-secondary": c["fg_dim"],
+        "--channels-default": c["comment"], "--channel-icon": c["comment"],
+        "--interactive-normal": c["fg_dim"], "--interactive-hover": c["fg"],
+        "--interactive-active": c["fg"], "--interactive-muted": c["nontext"],
+        "--interactive-text-default": c["fg_dim"], "--interactive-text-hover": c["fg"],
+        "--interactive-text-active": c["fg"], "--interactive-icon-default": c["fg_dim"],
+        "--interactive-icon-hover": c["fg"], "--interactive-icon-active": c["fg"],
+        "--icon-default": c["fg_dim"], "--icon-muted": c["comment"], "--icon-strong": c["fg"],
+        # Accent.
+        "--brand-experiment": c["func"], "--brand-500": c["func"], "--brand-560": c["info"],
+        "--control-brand-foreground": c["func"], "--control-brand-foreground-new": c["func"],
+        "--button-filled-brand-background": c["func"], "--button-filled-brand-text": on,
+        "--button-filled-brand-background-hover": c["info"],
+        "--status-positive": c["git_add"], "--status-warning": c["warn"], "--status-danger": c["error"],
+        "--green-360": c["git_add"], "--red-400": c["error"], "--yellow-300": c["warn"],
+        "--border-subtle": c["bg3"], "--border-normal": c["border"], "--border-strong": c["border"],
+        "--border-faint": c["bg_p2"],
+        "--mention-foreground": c["warn"], "--mention-background": alpha(c["warn"], 0.10),
+        "--info-warning-foreground": c["warn"], "--info-danger-foreground": c["error"],
+        "--info-positive-foreground": c["git_add"],
+    }
+    return "\n".join(f"    {key}: {value} !important;" for key, value in pairs.items())
+
+
+def build_discord(palette):
+    variants = variant_map(palette)
+    files = {}
+    for stem, dark, light in PAIRS[:2]:
+        dark_c, light_c = variants[dark][0], variants[light][0]
+        files[f"discord/{stem}.theme.css"] = f'''/**
+ * @name {pair_title(stem)}
+ * @description The karazuri palette for Discord. {title(dark)} in dark mode, {title(light)} in light mode.
+ * @author {AUTHOR}
+ * @version 1.0.0
+ * @source https://github.com/karazuri/extras
+ */
+/* {HEADER} */
+
+.theme-dark, .theme-darker, .theme-midnight, .visual-refresh.theme-dark {{
+{discord_vars(dark_c, True)}
+}}
+
+.theme-light, .visual-refresh.theme-light {{
+{discord_vars(light_c, False)}
+}}
+
+::selection {{
+    background: {dark_c['visual']};
+}}
+
+.theme-light ::selection {{
+    background: {light_c['visual']};
+}}
+'''
+    return files
+
+
 EXTRAS = [build_ghostty, build_kitty, build_wezterm, build_alacritty, build_iterm,
-          build_helix, build_tmux, build_fzf, build_delta, build_tmtheme,
-          build_agents, build_windows_terminal, build_jetbrains]
+          build_terminal_app, build_foot, build_rio, build_warp, build_konsole, build_ptyxis,
+          build_gnome_terminal, build_helix, build_tmux, build_zellij, build_fzf, build_delta,
+          build_tmtheme, build_lazygit, build_btop, build_starship, build_fish, build_yazi,
+          build_vivid, build_k9s, build_agents, build_windows_terminal, build_jetbrains,
+          build_hyprland, build_waybar, build_rofi, build_wofi, build_raycast, build_spicetify,
+          build_discord]
 
 
 def build_extras(palette):
@@ -1588,7 +2627,8 @@ def build_preview(palette):
     files = {f"assets/{name}.svg": preview_svg(name, v) for name, v in palette["variants"].items()}
     downloads = {
         **build_agents(palette), **build_tmtheme(palette), **build_windows_terminal(palette),
-        **build_jetbrains(palette),
+        **build_jetbrains(palette), **build_terminal_app(palette),
+        **{f"obsidian/{path}": data for path, data in build_obsidian(palette).items()},
         **{f"zed/{Path(path).name}": data for path, data in build_zed(palette).items()},
         **{f"t3code/{Path(path).name}": data for path, data in build_t3code(palette).items()},
         **{f"zen/{Path(path).name}": data for path, data in build_zen(palette).items() if path.startswith("userChrome/")},
@@ -1597,12 +2637,217 @@ def build_preview(palette):
     return files
 
 
+# Firefox -------------------------------------------------------------------
+
+FIREFOX_VERSION = "1.0.0"
+
+
+def css_rgba(color, a):
+    r, g, b = rgb(color)
+    return f"rgba({r}, {g}, {b}, {a})"
+
+
+def firefox_colors(c):
+    return {
+        "frame": c["bg0"], "frame_inactive": c["bg0"],
+        "tab_background_text": c["fg_dim"], "tab_text": c["fg"], "tab_selected": c["bg"],
+        "tab_line": c["func"], "tab_loading": c["func"], "tab_background_separator": c["bg3"],
+        "toolbar": c["bg"], "toolbar_text": c["fg"],
+        "toolbar_top_separator": c["bg0"], "toolbar_bottom_separator": c["bg3"],
+        "toolbar_vertical_separator": c["bg3"],
+        "toolbar_field": c["bg0"], "toolbar_field_text": c["fg"],
+        "toolbar_field_border": c["bg3"], "toolbar_field_focus": c["bg0"],
+        "toolbar_field_text_focus": c["fg"], "toolbar_field_border_focus": c["func"],
+        "toolbar_field_highlight": c["visual"], "toolbar_field_highlight_text": c["fg"],
+        "button_background_hover": css_rgba(c["fg"], 0.08),
+        "button_background_active": css_rgba(c["fg"], 0.14),
+        "icons": c["fg_dim"], "icons_attention": c["func"],
+        "popup": c["bg3"], "popup_text": c["fg"], "popup_border": c["border"],
+        "popup_highlight": c["visual"], "popup_highlight_text": c["fg"],
+        "sidebar": c["bg0"], "sidebar_text": c["fg"], "sidebar_border": c["bg3"],
+        "sidebar_highlight": c["visual"], "sidebar_highlight_text": c["fg"],
+        "ntp_background": c["bg"], "ntp_text": c["fg"], "ntp_card_background": c["bg_p1"],
+        "bookmark_text": c["fg"],
+    }
+
+
+def firefox_manifest(name, c, dark):
+    return {
+        "manifest_version": 2,
+        "name": title(name),
+        "version": FIREFOX_VERSION,
+        "description": f"Ink for the floating world. The karazuri {name.capitalize()} palette for Firefox.",
+        "author": AUTHOR,
+        "homepage_url": "https://github.com/karazuri/firefox",
+        "browser_specific_settings": {"gecko": {
+            "id": f"karazuri-{name}@karazuri.github.io", "strict_min_version": "142.0",
+            "data_collection_permissions": {"required": ["none"]},
+        }},
+        "theme": {
+            "colors": firefox_colors(c),
+            "properties": {"color_scheme": "dark" if dark else "light", "content_color_scheme": "auto"},
+        },
+    }
+
+
+def zip_bytes(files):
+    """A zip with fixed timestamps, so rebuilding an unchanged theme gives identical bytes."""
+    import io
+    import zipfile
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path, data in sorted(files.items()):
+            info = zipfile.ZipInfo(path, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+    return buffer.getvalue()
+
+
+def build_firefox(palette):
+    files = {}
+    for name, c, dark, term in each_variant(palette):
+        manifest = json_text(firefox_manifest(name, c, dark))
+        files[f"themes/{name}/manifest.json"] = manifest
+        files[f"dist/karazuri-{name}.xpi"] = zip_bytes({"manifest.json": manifest})
+    return files
+
+
+# Obsidian ------------------------------------------------------------------
+
+OBSIDIAN_VERSION = "1.0.0"
+
+OBSIDIAN_BASE = [("00", "bg"), ("05", "bg_p1"), ("10", "bg_p2"), ("20", "bg0"), ("25", "bg_p2"),
+                 ("30", "bg3"), ("35", "border"), ("40", "border"), ("50", "nontext"),
+                 ("60", "comment"), ("70", "fg_dim"), ("100", "fg")]
+OBSIDIAN_COLORS = [("red", "builtin"), ("orange", "constant"), ("yellow", "field"), ("green", "string"),
+                   ("cyan", "type"), ("blue", "func"), ("purple", "keyword"), ("pink", "number")]
+
+
+def obsidian_vars(c, dark):
+    import colorsys
+    on = on_accent(c, dark)
+    h, l, s = colorsys.rgb_to_hls(*(x / 255 for x in rgb(c["func"])))
+    pairs = [(f"--color-base-{step}", c[role]) for step, role in OBSIDIAN_BASE]
+    for name, role in OBSIDIAN_COLORS:
+        pairs += [(f"--color-{name}", c[role]), (f"--color-{name}-rgb", ", ".join(map(str, rgb(c[role]))))]
+    pairs += [
+        ("--color-accent", c["func"]), ("--color-accent-1", c["func"]), ("--color-accent-2", c["info"]),
+        ("--accent-h", str(round(h * 360))), ("--accent-s", f"{round(s * 100)}%"),
+        ("--accent-l", f"{round(l * 100)}%"),
+        ("--background-primary", c["bg"]), ("--background-primary-alt", c["bg_p1"]),
+        ("--background-secondary", c["bg0"]), ("--background-secondary-alt", c["bg_m2"]),
+        ("--background-modifier-border", c["bg3"]), ("--background-modifier-border-hover", c["border"]),
+        ("--background-modifier-border-focus", c["border"]),
+        ("--background-modifier-hover", css_rgba(c["fg"], 0.06)),
+        ("--background-modifier-active-hover", css_rgba(c["func"], 0.15)),
+        ("--background-modifier-form-field", c["bg0"]),
+        ("--background-modifier-error", c["error"]), ("--background-modifier-success", c["git_add"]),
+        ("--background-modifier-message", c["bg3"]),
+        ("--text-normal", c["fg"]), ("--text-muted", c["fg_dim"]), ("--text-faint", c["comment"]),
+        ("--text-on-accent", on), ("--text-on-accent-inverted", on),
+        ("--text-accent", c["func"]), ("--text-accent-hover", c["info"]),
+        ("--text-error", c["error"]), ("--text-success", c["git_add"]), ("--text-warning", c["warn"]),
+        ("--text-selection", c["visual"]), ("--text-highlight-bg", c["search"]),
+        ("--text-highlight-bg-active", c["search"]), ("--caret-color", c["fg"]),
+        ("--interactive-normal", c["bg_p1"]), ("--interactive-hover", c["bg3"]),
+        ("--interactive-accent", c["func"]), ("--interactive-accent-hover", c["info"]),
+        ("--titlebar-background", c["bg0"]), ("--titlebar-background-focused", c["bg0"]),
+        ("--titlebar-text-color", c["fg_dim"]), ("--titlebar-text-color-focused", c["fg"]),
+        ("--tab-container-background", c["bg0"]), ("--ribbon-background", c["bg0"]),
+        ("--ribbon-background-collapsed", c["bg0"]), ("--divider-color", c["bg3"]),
+        ("--scrollbar-thumb-bg", css_rgba(c["border"], 0.6)),
+        ("--scrollbar-active-thumb-bg", c["border"]), ("--scrollbar-bg", "transparent"),
+        ("--h1-color", c["func"]), ("--h2-color", c["keyword"]), ("--h3-color", c["type"]),
+        ("--h4-color", c["string"]), ("--h5-color", c["field"]), ("--h6-color", c["constant"]),
+        ("--bold-color", c["fg"]), ("--italic-color", c["fg"]),
+        ("--link-color", c["func"]), ("--link-color-hover", c["info"]),
+        ("--link-external-color", c["special"]), ("--link-external-color-hover", c["info"]),
+        ("--link-unresolved-color", c["comment"]),
+        ("--tag-color", c["type"]), ("--tag-color-hover", c["type"]),
+        ("--tag-background", css_rgba(c["type"], 0.12)),
+        ("--tag-background-hover", css_rgba(c["type"], 0.2)),
+        ("--blockquote-border-color", c["keyword"]), ("--hr-color", c["bg3"]),
+        ("--checkbox-color", c["func"]), ("--checkbox-color-hover", c["info"]),
+        ("--checkbox-marker-color", on), ("--checklist-done-color", c["comment"]),
+        ("--code-background", c["bg_p1"]), ("--code-normal", c["fg"]),
+        ("--code-comment", c["comment"]), ("--code-function", c["func"]),
+        ("--code-important", c["constant"]), ("--code-keyword", c["keyword"]),
+        ("--code-operator", c["operator"]), ("--code-property", c["field"]),
+        ("--code-punctuation", c["punct"]), ("--code-string", c["string"]),
+        ("--code-tag", c["builtin"]), ("--code-value", c["number"]),
+        ("--table-header-background", c["bg_p1"]), ("--table-row-alt-background", c["bg_m1"]),
+        ("--table-border-color", c["bg3"]),
+        ("--graph-line", c["border"]), ("--graph-node", c["fg_dim"]),
+        ("--graph-node-unresolved", c["nontext"]), ("--graph-node-focused", c["func"]),
+        ("--graph-node-tag", c["type"]), ("--graph-node-attachment", c["field"]),
+    ]
+    return "\n".join(f"  {key}: {value};" for key, value in pairs)
+
+
+def build_obsidian(palette):
+    variants = variant_map(palette)
+    umi, yoru, kami = variants["umi"][0], variants["yoru"][0], variants["kami"][0]
+    css = f'''/* karazuri for Obsidian. Ink for the floating world.
+ * {HEADER}
+ * https://github.com/karazuri/obsidian
+ */
+
+/* @settings
+name: karazuri
+id: karazuri
+settings:
+  - id: karazuri-dark-variant
+    title: Dark variant
+    description: The karazuri variant used in dark mode. Light mode always uses Kami.
+    type: class-select
+    allowEmpty: false
+    default: karazuri-umi
+    options:
+      - label: Umi
+        value: karazuri-umi
+      - label: Yoru
+        value: karazuri-yoru
+*/
+
+/* Umi (sea): dark mode */
+.theme-dark {{
+  color-scheme: dark;
+{obsidian_vars(umi, True)}
+}}
+
+/* Yoru (night): dark mode, chosen in Style Settings */
+.theme-dark.karazuri-yoru {{
+{obsidian_vars(yoru, True)}
+}}
+
+/* Kami (paper): light mode */
+.theme-light {{
+  color-scheme: light;
+{obsidian_vars(kami, False)}
+}}
+
+::selection {{
+  background-color: var(--text-selection);
+}}
+
+.cm-s-obsidian span.cm-hmd-frontmatter,
+.markdown-rendered code {{
+  color: var(--code-normal);
+}}
+'''
+    manifest = {"name": "karazuri", "version": OBSIDIAN_VERSION, "minAppVersion": "1.0.0",
+                "author": AUTHOR, "authorUrl": "https://github.com/karazuri"}
+    return {"theme.css": css, "manifest.json": json_text(manifest)}
+
+
 TARGETS = {
     "nvim": build_nvim,
     "vscode": build_vscode,
     "zed": build_zed,
     "t3code": build_t3code,
     "zen": build_zen,
+    "firefox": build_firefox,
+    "obsidian": build_obsidian,
     "extras": build_extras,
     "preview": build_preview,
 }

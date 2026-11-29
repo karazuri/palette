@@ -6,7 +6,7 @@ The source of truth for every karazuri port. All colors live in [`palette.json`]
 
 **[Preview and install karazuri](https://karazuri.github.io/palette/)**
 
-Ink for the floating world. karazuri brings the same three palettes to editors, coding agents, terminals, and the browser.
+Ink for the floating world. karazuri brings the same three palettes to editors, coding agents, terminals, command-line tools, browsers, and desktop apps.
 
 ## Variants
 
@@ -30,7 +30,7 @@ Ink for the floating world. karazuri brings the same three palettes to editors, 
 
 ## How to use
 
-Follow the installation instructions in the port repository for your editor, terminal, or CLI tool.
+Follow the installation instructions in the port repository for your editor, terminal, CLI tool, or app.
 
 ### Ports
 
@@ -41,9 +41,14 @@ Follow the installation instructions in the port repository for your editor, ter
 | Zed | [karazuri/zed](https://github.com/karazuri/zed) | Theme file or dev extension |
 | T3 Code | [karazuri/t3code](https://github.com/karazuri/t3code) | Theme files |
 | Zen Browser | [karazuri/zen](https://github.com/karazuri/zen) | Zen Mod or userChrome.css |
+| Firefox | [karazuri/firefox](https://github.com/karazuri/firefox) | Theme add-ons |
+| Obsidian | [karazuri/obsidian](https://github.com/karazuri/obsidian) | Theme |
 | OpenCode, Codex CLI, Claude Code, Pi | [karazuri/extras](https://github.com/karazuri/extras#how-to-use) | Theme files |
 | JetBrains IDEs | [karazuri/extras](https://github.com/karazuri/extras#jetbrains-ides) | Installable plugin |
-| Ghostty, kitty, WezTerm, Alacritty, iTerm2, Windows Terminal, Helix, tmux, fzf, delta, bat, Sublime Text | [karazuri/extras](https://github.com/karazuri/extras#how-to-use) | Theme and config files |
+| Ghostty, kitty, WezTerm, Alacritty, iTerm2, Terminal.app, Warp, Rio, foot, Ptyxis, GNOME Terminal, Konsole, Windows Terminal | [karazuri/extras](https://github.com/karazuri/extras#how-to-use) | Theme files |
+| Helix, Sublime Text, tmux, zellij, fish, Starship, fzf, lazygit, Yazi, btop, k9s, vivid, delta, bat | [karazuri/extras](https://github.com/karazuri/extras#how-to-use) | Theme and config files |
+| Hyprland, Waybar, rofi, wofi | [karazuri/extras](https://github.com/karazuri/extras#hyprland) | Config and style files |
+| Raycast, Spicetify (Spotify), Discord | [karazuri/extras](https://github.com/karazuri/extras#raycast) | Theme files |
 
 ### Building a new port
 
@@ -69,6 +74,8 @@ python3 scripts/build.py vscode --out ../vscode
 python3 scripts/build.py zed --out ../zed
 python3 scripts/build.py t3code --out ../t3code
 python3 scripts/build.py zen --out ../zen
+python3 scripts/build.py firefox --out ../firefox
+python3 scripts/build.py obsidian --out ../obsidian
 python3 scripts/build.py extras --out ../extras
 
 # Build the Astro homepage, SVG previews, and theme downloads for GitHub Pages.
