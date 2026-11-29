@@ -1,6 +1,9 @@
 """Install instructions for the tools listed on the karazuri homepage."""
 
 from html import escape
+from pathlib import Path
+
+ICONS = Path(__file__).resolve().parent.parent / "public" / "tool-icons"
 
 
 ORG = "https://github.com/karazuri"
@@ -35,6 +38,9 @@ GROUPS = [
                [("Download plugin", "jetbrains/karazuri.jar")]),
         extras("helix", "Helix"),
         extras("sublime-text", "Sublime Text"),
+        ("Obsidian", f"{ORG}/obsidian#how-to-use",
+         "Open Settings → Appearance, select Manage next to Themes, search for karazuri and choose Install and use. Or copy theme.css and manifest.json into .obsidian/themes/karazuri in your vault.",
+         [("theme.css", "obsidian/theme.css"), ("manifest.json", "obsidian/manifest.json")]),
     ]),
     ("Agents", [
         ("T3 Code", f"{ORG}/t3code#how-to-use",
@@ -58,20 +64,51 @@ GROUPS = [
          "For the Zen Mod with a variant setting, follow the install guide. Or copy a file into the chrome folder of your Zen profile as userChrome.css and set toolkit.legacyUserProfileCustomizations.stylesheets to true in about:config.",
          [("Umi + Kami", "zen/karazuri.css"), ("Yoru + Kami", "zen/karazuri-yoru.css"),
           ("Umi", "zen/karazuri-umi.css"), ("Kami", "zen/karazuri-kami.css")]),
+        ("Firefox", f"{ORG}/firefox#how-to-use", "", ()),
     ]),
-    ("Terminals & CLI", [
+    ("Terminals", [
         extras("ghostty", "Ghostty"),
         extras("kitty", "kitty"),
         extras("wezterm", "WezTerm"),
         extras("alacritty", "Alacritty"),
         extras("iterm2", "iTerm2"),
+        extras("terminalapp", "Terminal.app",
+               "Double-click a .terminal file to import it, then choose it in Terminal → Settings → Profiles and click Default.",
+               variant_files("terminal-app/karazuri-{}.terminal")),
+        extras("warp", "Warp"),
+        extras("rio", "Rio"),
+        extras("foot", "foot"),
+        extras("ptyxis", "Ptyxis"),
+        extras("gnome-terminal", "GNOME Terminal"),
+        extras("konsole", "Konsole"),
         extras("windows-terminal", "Windows Terminal",
                r"Put karazuri.json in the karazuri folder under %LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments. Restart Windows Terminal and choose a Color scheme under a profile’s Appearance.",
                [("Download schemes", "windows-terminal/karazuri.json")]),
+    ]),
+    ("Command line", [
         extras("tmux", "tmux"),
+        extras("zellij", "zellij"),
+        extras("fish", "fish"),
+        extras("starship", "Starship"),
         extras("fzf", "fzf"),
+        extras("lazygit", "lazygit"),
+        extras("yazi", "Yazi"),
+        extras("btop", "btop"),
+        extras("k9s", "k9s"),
+        extras("vivid", "vivid"),
         extras("delta", "delta"),
         extras("bat", "bat"),
+    ]),
+    ("Linux desktop", [
+        extras("hyprland", "Hyprland"),
+        extras("waybar", "Waybar"),
+        extras("rofi", "rofi"),
+        extras("wofi", "wofi"),
+    ]),
+    ("Apps", [
+        extras("raycast", "Raycast"),
+        extras("spicetify", "Spicetify"),
+        extras("discord", "Discord"),
     ]),
 ]
 
@@ -92,9 +129,9 @@ def render_tools():
     for title, tools in GROUPS:
         rows = []
         for name, guide, steps, files in tools:
-            slug = name.lower().replace(" ", "-")
+            slug = name.lower().replace(" ", "-").replace(".", "-")
             action = f'<a href="{escape(guide)}" aria-label="{escape(name)} install guide">Install guide</a>'
-            extension = "png" if slug in {"t3-code", "kitty", "windows-terminal", "fzf", "ghostty", "zen-browser"} else "svg"
+            extension = "png" if (ICONS / f"{slug}.png").exists() else "svg"
             icon = f'<img class="tool-icon" src="tool-icons/{slug}.{extension}" alt="" width="24" height="24" loading="lazy">'
             information = f'<span class="tool-name">{icon}{escape(name)}</span>'
             if files:
